@@ -1657,6 +1657,21 @@ namespace JRunner
             host.Controls.Add(e3);
             dumpFields[3] = e3;
 
+            // browse buttons for the two added rows, matching the stock Compare button column
+            Button b2 = new Button();
+            b2.Text = "...";
+            b2.Size = btnCompare.Size;
+            b2.Location = new Point(btnCompare.Left, e2.Top - 1);
+            b2.Click += (s, ev) => pickDump(e2);
+            host.Controls.Add(b2);
+
+            Button b3 = new Button();
+            b3.Text = "...";
+            b3.Size = btnCompare.Size;
+            b3.Location = new Point(btnCompare.Left, e3.Top - 1);
+            b3.Click += (s, ev) => pickDump(e3);
+            host.Controls.Add(b3);
+
             // labels for the two added rows - same font, explicit width so the text is not clipped
             Label l2 = new Label();
             l2.Text = "Load Extra 2";

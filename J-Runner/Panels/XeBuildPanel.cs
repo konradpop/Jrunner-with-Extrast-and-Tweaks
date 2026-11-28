@@ -596,7 +596,11 @@ namespace JRunner.Panels
             chkSMCP.Visible = true;
             chkRgh3.Visible = true;
             chkRgh3.Enabled = true;
-            if (!chkCR4.Checked && !chkSMCP.Checked) chkRgh3.Checked = true;
+            if (!chkCR4.Checked && !chkSMCP.Checked && !chkRgh3.Checked)
+            {
+                chkRgh3.Checked = true;
+                Console.WriteLine("Auto-selected: RGH3 (glitch2)");
+            }
         }
 
         // Added: default the common patches for the detected board. XL stays manual.
