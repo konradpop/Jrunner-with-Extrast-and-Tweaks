@@ -1616,45 +1616,56 @@ namespace JRunner
 
         private void setupFourDumpFields()
         {
-            TextBox source = null, extra = null;
-            foreach (Control c in groupBox4.Controls)
-            {
-                if (!(c is TextBox)) continue;
-                if (c.Top == 13) source = (TextBox)c;
-                if (c.Top == 42) extra = (TextBox)c;
-            }
-            if (extra == null) return;
+            if (txtFileSource == null || txtFileExtra == null) return;
 
-            dumpFields[0] = source;
-            dumpFields[1] = extra;
+            dumpFields[0] = txtFileSource;
+            dumpFields[1] = txtFileExtra;
+
+            Control host = txtFileExtra.Parent;
+            if (host == null) return;
 
             TextBox e2 = new TextBox();
-            e2.Location = new Point(extra.Left, 71);
-            e2.Size = extra.Size;
-            e2.Anchor = extra.Anchor;
-            groupBox4.Controls.Add(e2);
+            e2.Location = new Point(txtFileExtra.Left, txtFileExtra.Top + 29);
+            e2.Size = txtFileExtra.Size;
+            e2.Anchor = txtFileExtra.Anchor;
+            host.Controls.Add(e2);
             dumpFields[2] = e2;
 
             TextBox e3 = new TextBox();
-            e3.Location = new Point(extra.Left, 100);
-            e3.Size = extra.Size;
-            e3.Anchor = extra.Anchor;
-            groupBox4.Controls.Add(e3);
+            e3.Location = new Point(txtFileExtra.Left, txtFileExtra.Top + 58);
+            e3.Size = txtFileExtra.Size;
+            e3.Anchor = txtFileExtra.Anchor;
+            host.Controls.Add(e3);
             dumpFields[3] = e3;
+
+            // labels for the two added rows
+            Label l2 = new Label();
+            l2.Text = "Load Extra 2";
+            l2.AutoSize = true;
+            l2.Font = this.Font;
+            l2.Location = new Point(Math.Max(2, txtFileExtra.Left - 85), e2.Top + 3);
+            host.Controls.Add(l2);
+
+            Label l3 = new Label();
+            l3.Text = "Load Extra 3";
+            l3.AutoSize = true;
+            l3.Font = this.Font;
+            l3.Location = new Point(Math.Max(2, txtFileExtra.Left - 85), e3.Top + 3);
+            host.Controls.Add(l3);
 
             // verify-after-write option, with the target file shown when enabled
             chkVerifyAfterWrite = new CheckBox();
             chkVerifyAfterWrite.Text = "Verify after write";
             chkVerifyAfterWrite.AutoSize = true;
-            chkVerifyAfterWrite.Location = new Point(12, 133);
-            groupBox4.Controls.Add(chkVerifyAfterWrite);
+            chkVerifyAfterWrite.Location = new Point(12, txtFileExtra.Top + 87);
+            host.Controls.Add(chkVerifyAfterWrite);
 
             txtVerifyPath = new TextBox();
             txtVerifyPath.ReadOnly = true;
-            txtVerifyPath.Location = new Point(extra.Left, 129);
-            txtVerifyPath.Size = extra.Size;
+            txtVerifyPath.Location = new Point(txtFileExtra.Left, txtFileExtra.Top + 87);
+            txtVerifyPath.Size = txtFileExtra.Size;
             txtVerifyPath.Visible = false;
-            groupBox4.Controls.Add(txtVerifyPath);
+            host.Controls.Add(txtVerifyPath);
 
             chkVerifyAfterWrite.CheckedChanged += (s, e) =>
             {
@@ -1662,12 +1673,18 @@ namespace JRunner
                 updateVerifyPath();
             };
 
-            // shift the CPU key row and everything below it down by the added rows
+            // shift only the CPU key row (label + box + Reload) down by the added rows
             const int shift = 84;
-            foreach (Control c in groupBox4.Controls)
-                if (c.Top >= 71 && c != e2 && c != e3 && c != chkVerifyAfterWrite && c != txtVerifyPath) c.Top += shift;
+            int cut = txtCPUKey.Top;
+            List<Control> move = new List<Control>();
+            foreach (Control c in host.Controls)
+            {
+                if (c == e2 || c == e3 || c == chkVerifyAfterWrite || c == txtVerifyPath) continue;
+                if (Math.Abs(c.Top - cut) <= 4) move.Add(c);
+            }
+            foreach (Control c in move) c.Top += shift;
 
-            groupBox4.Height += shift;
+            host.Height += shift;
             progressBar.Top += shift;
             ProgressLabel.Top += shift;
             txtConsole.Top += shift;
