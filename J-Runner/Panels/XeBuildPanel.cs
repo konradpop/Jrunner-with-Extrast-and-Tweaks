@@ -24,21 +24,6 @@ namespace JRunner.Panels
         {
             InitializeComponent();
             checkDevGL();
-
-            // Added: default to the owner's standard build - Glitch2 + RGH3
-            if (rbtnGlitch2.Enabled) rbtnGlitch2.Checked = true;
-
-            // selecting the radio here doesn't run the panel's visibility handler, so set it
-            chkCR4.Visible = true;
-            chkSMCP.Visible = true;
-            chkRgh3.Visible = true;
-            chkRgh3.Enabled = true;
-            chkRgh3.Checked = true;
-
-            // the panel hides that group again once it initialises with no board selected,
-            // so re-assert it when the control actually loads
-            this.Load += (s, e) => forceRgh3Visible();
-            rbtnGlitch2.CheckedChanged += (s, e) => forceRgh3Visible();
         }
 
         #region delegates
@@ -583,61 +568,6 @@ namespace JRunner.Panels
                 }
             }
             else chkCoronaKeyFix.Checked = chkCoronaKeyFix.Enabled = false;
-
-            applyModelDefaults(board);
-        }
-
-        // Added: keep CR4 / SMC+ / RGH3 on screen while Glitch2 is selected,
-        // even before a board is detected.
-        private void forceRgh3Visible()
-        {
-            if (!rbtnGlitch2.Checked) return;
-            chkCR4.Visible = true;
-            chkSMCP.Visible = true;
-            chkRgh3.Visible = true;
-            chkRgh3.Enabled = true;
-            if (!chkCR4.Checked && !chkSMCP.Checked && !chkRgh3.Checked)
-            {
-                chkRgh3.Checked = true;
-                Console.WriteLine("Auto-selected: RGH3 (glitch2)");
-            }
-        }
-
-        // Added: default the common patches for the detected board. XL stays manual.
-        // Re-entrancy guard: these checkboxes are mutually exclusive and their change
-        // handlers call back into here, which caused a select/deselect/select churn.
-        private bool applyingDefaults;
-
-        private void applyModelDefaults(string board)
-        {
-            if (applyingDefaults) return;
-            if (rbtnRetail.Checked) return;
-
-            applyingDefaults = true;
-            try
-            {
-                if (chkUsbdSec.Enabled && !chkUsbdSec.Checked)
-                {
-                    chkUsbdSec.Checked = true;
-                    Console.WriteLine("Auto-selected: UsbdSec");
-                }
-
-                if (chkCoronaKeyFix.Enabled && (board.Contains("Corona") || board.Contains("Winchester")) && !chkCoronaKeyFix.Checked)
-                {
-                    chkCoronaKeyFix.Checked = true;
-                    Console.WriteLine("Auto-selected: Key Fix (" + board + ")");
-                }
-
-                // set last: it is part of an exclusive group with CR4 / SMC+
-                if (rbtnGlitch2.Checked && chkRgh3.Enabled)
-                {
-                    if (!chkCR4.Checked && !chkSMCP.Checked) chkRgh3.Checked = true;
-                }
-            }
-            finally
-            {
-                applyingDefaults = false;
-            }
         }
 
         bool chkWB4GVis = false;

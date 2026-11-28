@@ -1,4 +1,4 @@
-using JRunner.Forms;
+﻿using JRunner.Forms;
 using JRunner.Nand;
 using LibUsbDotNet.DeviceNotify;
 using Microsoft.Win32;
@@ -77,14 +77,7 @@ namespace JRunner
         {
             InitializeComponent();
             SetStyle(ControlStyles.SupportsTransparentBackColor, true);
-            {
-                // Added: 4-dump comparison (Tools menu)
-                ToolStripMenuItem cmpDumps = new ToolStripMenuItem("Compare NAND dumps...");
-                cmpDumps.Click += (s, e) => { new CompareDumps().Show(this); };
-                toolsToolStripMenuItem.DropDownItems.Add(cmpDumps);
-
-                setupFourDumpFields();
-            }
+            setupExtraDumpFields();
             pnlInfo.Controls.Add(nandInfo);
             listInfo.Add(nandInfo);
             pnlTools.Controls.Add(nTools);
@@ -1407,7 +1400,7 @@ namespace JRunner
                     nandx.write(variables.filename1, variables.nandsizex, 0, writelength);
                 }
 
-                // Added: optional read-back verification into updflash_verify.bin
+                // Added: optional read-back verification
                 if (chkVerifyAfterWrite != null && chkVerifyAfterWrite.Checked)
                 {
                     verifySource = variables.filename1;
@@ -1595,9 +1588,8 @@ namespace JRunner
         }
 
         /// <summary>
-        /// Added: four dump fields on the main window by default. Clones the existing
-        /// "Load Extra" box twice, pushes the CPU Key row down, and shrinks the log to fit.
-        /// The Compare button now opens the four-slot comparison pre-filled.
+        /// Added: two more dump fields beside the stock pair, plus the verify-after-write option.
+        /// Everything else is the stock 3.3.0-r4 interface.
         /// </summary>
         private TextBox[] dumpFields = new TextBox[4];
         private CheckBox chkVerifyAfterWrite;
@@ -1605,33 +1597,7 @@ namespace JRunner
         private bool verifyPending;
         private string verifySource;
 
-        // copy the stock field's appearance and behaviour
-        private void styleLikeStock(TextBox t)
-        {
-            t.BackColor = txtFileExtra.BackColor;
-            t.BorderStyle = txtFileExtra.BorderStyle;
-            t.AllowDrop = true;
-            t.DoubleClick += (s, e) => pickDump(t);
-        }
-
-        private void pickDump(TextBox t)
-        {
-            using (OpenFileDialog ofd = new OpenFileDialog())
-            {
-                ofd.Filter = "NAND dumps (*.bin)|*.bin|All files (*.*)|*.*";
-                if (ofd.ShowDialog(this) == DialogResult.OK) t.Text = ofd.FileName;
-            }
-        }
-
-        private void updateVerifyPath()        {
-            if (txtVerifyPath == null || dumpFields[0] == null) return;
-            string src = dumpFields[0].Text.Trim();
-            if (src.Length == 0) { txtVerifyPath.Text = ""; return; }
-            try { txtVerifyPath.Text = Path.Combine(Path.GetDirectoryName(src), "updflash_verify.bin"); }
-            catch { txtVerifyPath.Text = "updflash_verify.bin"; }
-        }
-
-        private void setupFourDumpFields()
+        private void setupExtraDumpFields()
         {
             if (txtFileSource == null || txtFileExtra == null) return;
 
@@ -1641,38 +1607,28 @@ namespace JRunner
             Control host = txtFileExtra.Parent;
             if (host == null) return;
 
-            TextBox e2 = new TextBox();
-            e2.Location = new Point(txtFileExtra.Left, txtFileExtra.Top + 29);
-            e2.Size = txtFileExtra.Size;
-            e2.Anchor = txtFileExtra.Anchor;
-            styleLikeStock(e2);
+            TextBox e2 = makeField(txtFileExtra, 29);
             host.Controls.Add(e2);
             dumpFields[2] = e2;
 
-            TextBox e3 = new TextBox();
-            e3.Location = new Point(txtFileExtra.Left, txtFileExtra.Top + 58);
-            e3.Size = txtFileExtra.Size;
-            e3.Anchor = txtFileExtra.Anchor;
-            styleLikeStock(e3);
+            TextBox e3 = makeField(txtFileExtra, 58);
             host.Controls.Add(e3);
             dumpFields[3] = e3;
 
-            // browse buttons for the two added rows, matching the stock Compare button column
             Button b2 = new Button();
             b2.Text = "...";
             b2.Size = btnCompare.Size;
             b2.Location = new Point(btnCompare.Left, e2.Top - 1);
-            b2.Click += (s, ev) => pickDump(e2);
+            b2.Click += (s, e) => pickDump(e2);
             host.Controls.Add(b2);
 
             Button b3 = new Button();
             b3.Text = "...";
             b3.Size = btnCompare.Size;
             b3.Location = new Point(btnCompare.Left, e3.Top - 1);
-            b3.Click += (s, ev) => pickDump(e3);
+            b3.Click += (s, e) => pickDump(e3);
             host.Controls.Add(b3);
 
-            // labels for the two added rows - same font, explicit width so the text is not clipped
             Label l2 = new Label();
             l2.Text = "Load Extra 2";
             l2.AutoSize = false;
@@ -1689,18 +1645,19 @@ namespace JRunner
             l3.Location = new Point(4, e3.Top + 2);
             host.Controls.Add(l3);
 
-            // verify-after-write option, with the target file shown when enabled
             chkVerifyAfterWrite = new CheckBox();
             chkVerifyAfterWrite.Text = "Verify after write";
             chkVerifyAfterWrite.AutoSize = true;
-            chkVerifyAfterWrite.Location = new Point(12, txtFileExtra.Top + 87);
+            chkVerifyAfterWrite.Location = new Point(12, e3.Top + 29);
             host.Controls.Add(chkVerifyAfterWrite);
 
             txtVerifyPath = new TextBox();
             txtVerifyPath.ReadOnly = true;
-            txtVerifyPath.Location = new Point(txtFileExtra.Left, txtFileExtra.Top + 87);
+            txtVerifyPath.Location = new Point(txtFileExtra.Left, e3.Top + 29);
             txtVerifyPath.Size = txtFileExtra.Size;
             txtVerifyPath.Visible = false;
+            txtVerifyPath.BackColor = txtFileExtra.BackColor;
+            txtVerifyPath.BorderStyle = txtFileExtra.BorderStyle;
             host.Controls.Add(txtVerifyPath);
 
             chkVerifyAfterWrite.CheckedChanged += (s, e) =>
@@ -1709,13 +1666,14 @@ namespace JRunner
                 updateVerifyPath();
             };
 
-            // shift only the CPU key row (label + box + Reload) down by the added rows
-            const int shift = 84;
+            // push the CPU key row (and everything below it) down by the added rows
+            const int shift = 87;
             int cut = txtCPUKey.Top;
             List<Control> move = new List<Control>();
             foreach (Control c in host.Controls)
             {
-                if (c == e2 || c == e3 || c == chkVerifyAfterWrite || c == txtVerifyPath) continue;
+                if (c == e2 || c == e3 || c == b2 || c == b3 || c == l2 || c == l3) continue;
+                if (c == chkVerifyAfterWrite || c == txtVerifyPath) continue;
                 if (Math.Abs(c.Top - cut) <= 4) move.Add(c);
             }
             foreach (Control c in move) c.Top += shift;
@@ -1725,13 +1683,36 @@ namespace JRunner
             ProgressLabel.Top += shift;
             txtConsole.Top += shift;
             txtConsole.Height -= shift;
+        }
 
-            btnCompare.Click += (s, e) =>
+        private TextBox makeField(TextBox template, int offset)
+        {
+            TextBox t = new TextBox();
+            t.Location = new Point(template.Left, template.Top + offset);
+            t.Size = template.Size;
+            t.BackColor = template.BackColor;
+            t.BorderStyle = template.BorderStyle;
+            t.AllowDrop = true;
+            t.DoubleClick += (s, e) => pickDump(t);
+            return t;
+        }
+
+        private void pickDump(TextBox t)
+        {
+            using (OpenFileDialog ofd = new OpenFileDialog())
             {
-                string[] p = new string[4];
-                for (int i = 0; i < 4; i++) p[i] = dumpFields[i] != null ? dumpFields[i].Text.Trim() : "";
-                new CompareDumps(p).Show(this);
-            };
+                ofd.Filter = "NAND dumps (*.bin)|*.bin|All files (*.*)|*.*";
+                if (ofd.ShowDialog(this) == DialogResult.OK) t.Text = ofd.FileName;
+            }
+        }
+
+        private void updateVerifyPath()
+        {
+            if (txtVerifyPath == null || dumpFields[0] == null) return;
+            string src = dumpFields[0].Text.Trim();
+            if (src.Length == 0) { txtVerifyPath.Text = ""; return; }
+            try { txtVerifyPath.Text = Path.Combine(Path.GetDirectoryName(src), "updflash_verify.bin"); }
+            catch { txtVerifyPath.Text = "updflash_verify.bin"; }
         }
 
         public void compareNands()
