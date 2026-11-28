@@ -34,6 +34,11 @@ namespace JRunner.Panels
             chkRgh3.Visible = true;
             chkRgh3.Enabled = true;
             chkRgh3.Checked = true;
+
+            // the panel hides that group again once it initialises with no board selected,
+            // so re-assert it when the control actually loads
+            this.Load += (s, e) => forceRgh3Visible();
+            rbtnGlitch2.CheckedChanged += (s, e) => forceRgh3Visible();
         }
 
         #region delegates
@@ -580,6 +585,18 @@ namespace JRunner.Panels
             else chkCoronaKeyFix.Checked = chkCoronaKeyFix.Enabled = false;
 
             applyModelDefaults(board);
+        }
+
+        // Added: keep CR4 / SMC+ / RGH3 on screen while Glitch2 is selected,
+        // even before a board is detected.
+        private void forceRgh3Visible()
+        {
+            if (!rbtnGlitch2.Checked) return;
+            chkCR4.Visible = true;
+            chkSMCP.Visible = true;
+            chkRgh3.Visible = true;
+            chkRgh3.Enabled = true;
+            if (!chkCR4.Checked && !chkSMCP.Checked) chkRgh3.Checked = true;
         }
 
         // Added: default the common patches for the detected board. XL stays manual.
