@@ -98,13 +98,15 @@ namespace JRunner
                 }
                 toolsToolStripMenuItem.DropDownItems.Add(themeMenu);
 
-                this.Shown += (s, e) => ThemeEngine.Apply(this, ThemeStore.Load());
+                this.Shown += (s, e) => { ThemeEngine.Apply(this, ThemeStore.Load()); setupThemedProgressBar(); };
+                this.FormClosing += (s, e) => saveWindowGeometry();
 
                 // Added: allow resizing and anchor the fixed-position layout so it fills the window.
                 this.FormBorderStyle = FormBorderStyle.Sizable;
                 this.MinimumSize = new Size(832, 600);
                 this.MaximizeBox = true;
                 applyResponsiveAnchors();
+                restoreWindowGeometry();
             }
             pnlInfo.Controls.Add(nandInfo);
             listInfo.Add(nandInfo);
@@ -1673,6 +1675,83 @@ namespace JRunner
 
                 c.Anchor = a;
             }
+        }
+
+        /// <summary>
+        /// Added: the stock ProgressBar cannot be themed (WinForms draws it natively), so a
+        /// painted panel sits over it and follows its value and bounds.
+        /// </summary>
+        private Panel themedBar;
+        private void setupThemedProgressBar()
+        {
+            if (themedBar != null || progressBar == null) return;
+
+            themedBar = new Panel();
+            themedBar.Bounds = progressBar.Bounds;
+            themedBar.Anchor = progressBar.Anchor;
+            themedBar.Paint += (s, e) =>
+            {
+                Theme t = ThemeEngine.Current;
+                Color track = t != null ? t.Panel : SystemColors.Control;
+                Color accent = t != null ? t.Accent : Color.SeaGreen;
+                Color border = t != null ? t.Border : SystemColors.ControlDark;
+
+                e.Graphics.Clear(track);
+                int span = Math.Max(1, progressBar.Maximum - progressBar.Minimum);
+                int filled = (int)((double)(progressBar.Value - progressBar.Minimum) / span * themedBar.Width);
+                if (filled > 0)
+                    using (SolidBrush br = new SolidBrush(accent))
+                        e.Graphics.FillRectangle(br, 0, 0, Math.Min(filled, themedBar.Width), themedBar.Height);
+                using (Pen p = new Pen(border))
+                    e.Graphics.DrawRectangle(p, 0, 0, themedBar.Width - 1, themedBar.Height - 1);
+            };
+
+            Controls.Add(themedBar);
+            themedBar.BringToFront();
+            progressBar.Visible = false;
+
+            System.Windows.Forms.Timer pump = new System.Windows.Forms.Timer();
+            pump.Interval = 80;
+            pump.Tick += (s, e) =>
+            {
+                themedBar.Bounds = progressBar.Bounds;
+                themedBar.Invalidate();
+            };
+            pump.Start();
+        }
+
+        private string geometryFile { get { return Path.Combine(variables.AppData, "window.txt"); } }
+
+        private void restoreWindowGeometry()
+        {
+            try
+            {
+                if (!File.Exists(geometryFile)) return;
+                string[] p = File.ReadAllText(geometryFile).Split(',');
+                if (p.Length < 4) return;
+                int x = int.Parse(p[0]), y = int.Parse(p[1]), w = int.Parse(p[2]), h = int.Parse(p[3]);
+                Rectangle va = Screen.PrimaryScreen.WorkingArea;
+                w = Math.Max(832, Math.Min(w, va.Width));
+                h = Math.Max(600, Math.Min(h, va.Height));
+                x = Math.Max(va.Left, Math.Min(x, va.Right - w));
+                y = Math.Max(va.Top, Math.Min(y, va.Bottom - h));
+                StartPosition = FormStartPosition.Manual;
+                Bounds = new Rectangle(x, y, w, h);
+                if (p.Length > 4 && p[4].Trim() == "max") WindowState = FormWindowState.Maximized;
+            }
+            catch { }
+        }
+
+        private void saveWindowGeometry()
+        {
+            try
+            {
+                Directory.CreateDirectory(variables.AppData);
+                Rectangle b = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+                string state = WindowState == FormWindowState.Maximized ? "max" : "normal";
+                File.WriteAllText(geometryFile, string.Format("{0},{1},{2},{3},{4}", b.X, b.Y, b.Width, b.Height, state));
+            }
+            catch { }
         }
 
         public void compareNands()

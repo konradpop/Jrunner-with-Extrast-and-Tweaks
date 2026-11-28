@@ -98,9 +98,12 @@ namespace JRunner
 
     public static class ThemeEngine
     {
+        public static Theme Current { get; set; }
+
         public static void Apply(Control root, Theme t)
         {
             if (t == null || root == null) return;
+            Current = t;
             try
             {
                 ApplyOne(root, t);

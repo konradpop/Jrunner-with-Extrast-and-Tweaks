@@ -70,6 +70,8 @@ namespace JRunner
                     File.Delete(@"JRunner.exe.old");
                 }
 
+                bool forceUpdateCheck = false;
+
                 foreach (string a in args)
                 {
                     if (a.Contains("/novcredist"))
@@ -80,6 +82,10 @@ namespace JRunner
                     {
                         Upd.noUpdateChk = true;
                     }
+                    if (a.Contains("/update"))
+                    {
+                        forceUpdateCheck = true; // opt back in
+                    }
                     if (a.Contains("/fullupdate"))
                     {
                         Upd.runFullUpdate = true;
@@ -89,6 +95,13 @@ namespace JRunner
                         Upd.runFullUpdate = true;
                         Upd.deleteFolders = true;
                     }
+                }
+
+                // Patched: never phone home for updates unless explicitly asked with /update.
+                // The old behaviour nagged on every launch, which is noise on a pinned build.
+                if (!forceUpdateCheck)
+                {
+                    Upd.noUpdateChk = true;
                 }
 
                 if (!Upd.runFullUpdate)
