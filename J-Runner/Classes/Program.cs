@@ -93,12 +93,19 @@ namespace JRunner
 
                 if (!Upd.runFullUpdate)
                 {
-                    if (!Directory.Exists("common") || !Directory.Exists("xeBuild"))
+                    // Patched: resolve against the application folder, not the working directory.
+                    // Previously a launcher with a different CWD (a shortcut without "Start in",
+                    // Start-Process, etc.) made this fire and offer to wipe common\ and xeBuild\.
+                    string appDir = AppDomain.CurrentDomain.BaseDirectory;
+                    if (!Directory.Exists(Path.Combine(appDir, "common")) || !Directory.Exists(Path.Combine(appDir, "xeBuild")))
                     {
-                        if (MessageBox.Show("Critical support files required for correct operation are missing\n\nDo you want to download the required support files?\n\nAll files inside common and xeBuild will be deleted and replaced with clean versions!", "Missing Files", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
-                        {
-                            Upd.runFullUpdate = true;
-                        }
+                        MessageBox.Show(
+                            "J-Runner cannot find its support folders (common and xeBuild).\n\n" +
+                            "Make sure J-Runner.exe is in the folder that contains them, " +
+                            "then start it from there.\n\n" +
+                            "Nothing has been changed or downloaded.",
+                            "Support files not found", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
                     }
                 }
 

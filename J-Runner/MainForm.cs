@@ -82,6 +82,29 @@ namespace JRunner
                 ToolStripMenuItem cmpMulti = new ToolStripMenuItem("Compare 2-4 NAND dumps...");
                 cmpMulti.Click += (s, e) => { new Thread(compareNandsMulti).Start(); };
                 toolsToolStripMenuItem.DropDownItems.Add(cmpMulti);
+
+                // Added: themes
+                ToolStripMenuItem themeMenu = new ToolStripMenuItem("Theme");
+                foreach (Theme th in Themes.All)
+                {
+                    Theme captured = th;
+                    ToolStripMenuItem item = new ToolStripMenuItem(Themes.DisplayName(th));
+                    item.Click += (s, e) =>
+                    {
+                        ThemeStore.Save(captured);
+                        ThemeEngine.Apply(this, captured);
+                    };
+                    themeMenu.DropDownItems.Add(item);
+                }
+                toolsToolStripMenuItem.DropDownItems.Add(themeMenu);
+
+                this.Shown += (s, e) => ThemeEngine.Apply(this, ThemeStore.Load());
+
+                // Added: allow resizing and anchor the fixed-position layout so it fills the window.
+                this.FormBorderStyle = FormBorderStyle.Sizable;
+                this.MinimumSize = new Size(832, 600);
+                this.MaximizeBox = true;
+                applyResponsiveAnchors();
             }
             pnlInfo.Controls.Add(nandInfo);
             listInfo.Add(nandInfo);
@@ -1551,8 +1574,7 @@ namespace JRunner
             txtCPUKey.BeginInvoke(new Action(() => txtCPUKey.Text = variables.cpukey));
         }
 
-        public void compareNandsMulti()
-        {
+        public void compareNandsMulti()        {
             using (OpenFileDialog ofd = new OpenFileDialog())
             {
                 ofd.Title = "Select 2 to 4 NAND dumps to compare";
@@ -1591,25 +1613,65 @@ namespace JRunner
                     Console.WriteLine("  [" + mark + "] " + g.Key.Substring(0, 16) + "  " + string.Join(", ", g.Value.ToArray()));
                 }
 
-                int best = 0;
-                foreach (KeyValuePair<string, List<string>> g in groups) if (g.Value.Count > best) best = g.Value.Count;
-
                 Console.WriteLine("");
-                if (best > 1)
-                    Console.WriteLine("Result: " + best + " dumps agree - safe to use one of those.");
+                if (groups.Count == 1)
+                {
+                    Console.WriteLine("Result: PASS - all " + files.Length + " dumps are identical.");
+                }
                 else
-                    Console.WriteLine("Result: every dump differs - DO NOT FLASH until the reads agree.");
+                {
+                    Console.WriteLine("Result: FAIL - " + groups.Count + " different results. Every dump must match before you flash.");
+                }
                 Console.WriteLine("");
 
                 try
                 {
-                    if (variables.playSuccess && best > 1)
+                    if (variables.playSuccess && groups.Count == 1)
                     {
                         SoundPlayer ok = new SoundPlayer(Properties.Resources.chime);
                         ok.Play();
                     }
                 }
                 catch { }
+            }
+        }
+
+        /// <summary>
+        /// Added: the original layout is fixed-position on an 832x600 form with no anchors, so
+        /// maximising left the UI stuck in the corner. Work out an anchor per top-level control
+        /// from where it sits, then let WinForms reflow it on resize.
+        /// </summary>
+        private void applyResponsiveAnchors()
+        {
+            int w = ClientSize.Width;
+            int h = ClientSize.Height;
+
+            foreach (Control c in Controls)
+            {
+                if (c is MenuStrip || c is StatusStrip)
+                {
+                    c.Width = w;
+                    continue;
+                }
+
+                bool stretchWide = c.Width > w / 2;
+                bool stretchTall = c.Height > h / 3;
+                bool onRight = (c.Left + c.Width / 2) > w / 2;
+                bool onBottom = (c.Top + c.Height / 2) > h / 2;
+
+                AnchorStyles a = AnchorStyles.Top | AnchorStyles.Left;
+
+                if (stretchWide)
+                    a = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+                else if (onRight)
+                    a = AnchorStyles.Top | AnchorStyles.Right;
+
+                if (stretchTall)
+                    a |= AnchorStyles.Bottom;
+                else if (onBottom)
+                    a = (a & ~AnchorStyles.Top) | AnchorStyles.Bottom;
+
+                c.Anchor = a;
             }
         }
 
