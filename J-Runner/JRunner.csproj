@@ -157,9 +157,9 @@
     <Reference Include="WindowsBase" />
   </ItemGroup>
   <ItemGroup>
-        <Compile Include="Classes\Theme.cs" />
 <Compile Include="Classes\Backup.cs" />
 <Compile Include="Classes\CpuKeyGen.cs" />
+    <Compile Include="Classes\CompareDumps.cs" />
 <Compile Include="Classes\Mtx-Usb.cs" />
 <Compile Include="Classes\NativeMethods.cs" />
 <Compile Include="Classes\PicoFlasher.cs" />

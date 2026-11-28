@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Drawing;
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -25,35 +24,6 @@ namespace JRunner.Panels
         {
             InitializeComponent();
             checkDevGL();
-
-            // Added: keep the panel focused on glitch2 + RGH3, with an escape hatch.
-            chkShowAllTypes = new CheckBox();
-            chkShowAllTypes.Text = "Show all";
-            chkShowAllTypes.AutoSize = true;
-            chkShowAllTypes.Location = new Point(154, 60);
-            tabXeBuild.Controls.Add(chkShowAllTypes);
-            chkShowAllTypes.CheckedChanged += (s, e) => applyHackVisibility();
-
-            rbtnRetail.CheckedChanged += (s, e) => applyHackVisibility();
-            rbtnGlitch.CheckedChanged += (s, e) => applyHackVisibility();
-            rbtnGlitch2.CheckedChanged += (s, e) => applyHackVisibility();
-            rbtnGlitch2m.CheckedChanged += (s, e) => applyHackVisibility();
-            rbtnJtag.CheckedChanged += (s, e) => applyHackVisibility();
-            rbtnDevGL.CheckedChanged += (s, e) => applyHackVisibility();
-
-            applyHackVisibility();
-        }
-
-        private CheckBox chkShowAllTypes;
-
-        private void applyHackVisibility()
-        {
-            if (chkShowAllTypes == null) return;
-            bool hide = !chkShowAllTypes.Checked && rbtnGlitch2.Checked;
-            rbtnGlitch.Visible = !hide;
-            rbtnGlitch2m.Visible = !hide;
-            rbtnJtag.Visible = !hide;
-            rbtnDevGL.Visible = !hide;
         }
 
         #region delegates
@@ -599,12 +569,11 @@ namespace JRunner.Panels
             }
             else chkCoronaKeyFix.Checked = chkCoronaKeyFix.Enabled = false;
 
-            applyAutoDefaults(board);
+            applyModelDefaults(board);
         }
 
-        // Added: default the common patches for the detected board.
-        // XL is deliberately NOT auto-selected - that stays a manual choice.
-        private void applyAutoDefaults(string board)
+        // Added: default the common patches for the detected board. XL stays manual.
+        private void applyModelDefaults(string board)
         {
             if (rbtnRetail.Checked) return;
 
@@ -623,7 +592,7 @@ namespace JRunner.Panels
             if (rbtnGlitch2.Checked && chkRgh3.Enabled && !chkRgh3.Checked)
             {
                 chkRgh3.Checked = true;
-                Console.WriteLine("Auto-selected: RGH3 (glitch2) - untick this for a chip-based RGH2 install");
+                Console.WriteLine("Auto-selected: RGH3 (glitch2) - untick for a chip-based RGH2 install");
             }
         }
 
