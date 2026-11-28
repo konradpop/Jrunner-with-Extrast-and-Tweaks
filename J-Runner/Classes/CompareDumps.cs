@@ -19,6 +19,16 @@ namespace JRunner
 
         public CompareDumps()
         {
+            Build(null);
+        }
+
+        public CompareDumps(string[] initial)
+        {
+            Build(initial);
+        }
+
+        private void Build(string[] initial)
+        {
             Text = "Compare NAND dumps";
             FormBorderStyle = FormBorderStyle.SizableToolWindow;
             StartPosition = FormStartPosition.CenterParent;
@@ -92,6 +102,12 @@ namespace JRunner
 
             AcceptButton = btnCompare;
             results.Text = "Pick 2 to 4 dumps and press Compare.\r\nAll of them must be identical for a PASS.\r\n";
+
+            if (initial != null)
+            {
+                for (int i = 0; i < initial.Length && i < 4; i++)
+                    if (!string.IsNullOrEmpty(initial[i])) paths[i].Text = initial[i];
+            }
         }
 
         private void Pick(int i)
@@ -170,6 +186,44 @@ namespace JRunner
             else
             {
                 results.Text += "RESULT: FAIL - " + groups.Count + " different results. All four must match.\r\n";
+
+                // work out which dumps are the odd ones out (everything outside the biggest group)
+                List<int> majority = new List<int>();
+                foreach (KeyValuePair<string, List<int>> g in groups)
+                    if (g.Value.Count > majority.Count) majority = g.Value;
+
+                List<int> odd = new List<int>();
+                foreach (int d in used) if (!majority.Contains(d)) odd.Add(d);
+
+                if (odd.Count > 0)
+                {
+                    string list = string.Join(", ", odd.ConvertAll(x => "Dump " + x).ToArray());
+                    results.Text += "Mismatched: " + list + "\r\n";
+
+                    DialogResult dr = MessageBox.Show(
+                        list + " differ from the others.\r\n\r\n" +
+                        "Delete " + (odd.Count > 1 ? "those files" : "that file") + " so you can read the NAND again?",
+                        "Dumps do not match", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+
+                    if (dr == DialogResult.Yes)
+                    {
+                        foreach (int d in odd)
+                        {
+                            string f = paths[d - 1].Text.Trim();
+                            try
+                            {
+                                if (File.Exists(f)) File.Delete(f);
+                                results.Text += "Deleted: " + f + "\r\n";
+                            }
+                            catch (Exception ex)
+                            {
+                                results.Text += "Could not delete " + f + ": " + ex.Message + "\r\n";
+                            }
+                            paths[d - 1].Text = "";
+                        }
+                        results.Text += "Those slots are cleared - press Read Nand to capture them again.\r\n";
+                    }
+                }
             }
 
             try

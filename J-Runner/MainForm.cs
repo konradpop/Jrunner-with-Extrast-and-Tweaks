@@ -82,6 +82,8 @@ namespace JRunner
                 ToolStripMenuItem cmpDumps = new ToolStripMenuItem("Compare NAND dumps...");
                 cmpDumps.Click += (s, e) => { new CompareDumps().Show(this); };
                 toolsToolStripMenuItem.DropDownItems.Add(cmpDumps);
+
+                setupFourDumpFields();
             }
             pnlInfo.Controls.Add(nandInfo);
             listInfo.Add(nandInfo);
@@ -1316,6 +1318,38 @@ namespace JRunner
                 }
 
             }
+
+            // Added: after a write, keep the read-back copy and compare it with the image
+            if (verifyPending)
+            {
+                verifyPending = false;
+                try
+                {
+                    string dst = Path.Combine(Path.GetDirectoryName(verifySource), "updflash_verify.bin");
+                    File.Copy(variables.filename, dst, true);
+
+                    string h1 = Oper.GetMD5HashFromFile(verifySource);
+                    string h2 = Oper.GetMD5HashFromFile(dst);
+
+                    Console.WriteLine("Saved read-back: " + dst);
+                    if (h1 == h2)
+                    {
+                        Console.WriteLine("VERIFY: PASS - NAND matches the image written (" + h2.Substring(0, 16) + ")");
+                    }
+                    else
+                    {
+                        Console.WriteLine("VERIFY: FAIL - NAND does not match the image written");
+                        Console.WriteLine("  image   : " + h1);
+                        Console.WriteLine("  readback: " + h2);
+                        MessageBox.Show("Verification FAILED - the NAND does not match the image you wrote.\n\nThe read-back has been saved as updflash_verify.bin so you can inspect it.",
+                            "Verify", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Verify error: " + ex.Message);
+                }
+            }
         }
         //////////////////////////////////////////////
         /// <summary>
@@ -1371,6 +1405,15 @@ namespace JRunner
                     }
 
                     nandx.write(variables.filename1, variables.nandsizex, 0, writelength);
+                }
+
+                // Added: optional read-back verification into updflash_verify.bin
+                if (chkVerifyAfterWrite != null && chkVerifyAfterWrite.Checked)
+                {
+                    verifySource = variables.filename1;
+                    verifyPending = true;
+                    Console.WriteLine("Verifying: reading the NAND back into updflash_verify.bin ...");
+                    new Thread(() => readnand(NandX.Errors.None)).Start();
                 }
             }
         }
@@ -1549,6 +1592,93 @@ namespace JRunner
             if (variables.debugMode) Console.WriteLine("Event Started");
             if (variables.debugMode) Console.WriteLine(variables.cpukey);
             txtCPUKey.BeginInvoke(new Action(() => txtCPUKey.Text = variables.cpukey));
+        }
+
+        /// <summary>
+        /// Added: four dump fields on the main window by default. Clones the existing
+        /// "Load Extra" box twice, pushes the CPU Key row down, and shrinks the log to fit.
+        /// The Compare button now opens the four-slot comparison pre-filled.
+        /// </summary>
+        private TextBox[] dumpFields = new TextBox[4];
+        private CheckBox chkVerifyAfterWrite;
+        private TextBox txtVerifyPath;
+        private bool verifyPending;
+        private string verifySource;
+
+        private void updateVerifyPath()
+        {
+            if (txtVerifyPath == null || dumpFields[0] == null) return;
+            string src = dumpFields[0].Text.Trim();
+            if (src.Length == 0) { txtVerifyPath.Text = ""; return; }
+            try { txtVerifyPath.Text = Path.Combine(Path.GetDirectoryName(src), "updflash_verify.bin"); }
+            catch { txtVerifyPath.Text = "updflash_verify.bin"; }
+        }
+
+        private void setupFourDumpFields()
+        {
+            TextBox source = null, extra = null;
+            foreach (Control c in groupBox4.Controls)
+            {
+                if (!(c is TextBox)) continue;
+                if (c.Top == 13) source = (TextBox)c;
+                if (c.Top == 42) extra = (TextBox)c;
+            }
+            if (extra == null) return;
+
+            dumpFields[0] = source;
+            dumpFields[1] = extra;
+
+            TextBox e2 = new TextBox();
+            e2.Location = new Point(extra.Left, 71);
+            e2.Size = extra.Size;
+            e2.Anchor = extra.Anchor;
+            groupBox4.Controls.Add(e2);
+            dumpFields[2] = e2;
+
+            TextBox e3 = new TextBox();
+            e3.Location = new Point(extra.Left, 100);
+            e3.Size = extra.Size;
+            e3.Anchor = extra.Anchor;
+            groupBox4.Controls.Add(e3);
+            dumpFields[3] = e3;
+
+            // verify-after-write option, with the target file shown when enabled
+            chkVerifyAfterWrite = new CheckBox();
+            chkVerifyAfterWrite.Text = "Verify after write";
+            chkVerifyAfterWrite.AutoSize = true;
+            chkVerifyAfterWrite.Location = new Point(12, 133);
+            groupBox4.Controls.Add(chkVerifyAfterWrite);
+
+            txtVerifyPath = new TextBox();
+            txtVerifyPath.ReadOnly = true;
+            txtVerifyPath.Location = new Point(extra.Left, 129);
+            txtVerifyPath.Size = extra.Size;
+            txtVerifyPath.Visible = false;
+            groupBox4.Controls.Add(txtVerifyPath);
+
+            chkVerifyAfterWrite.CheckedChanged += (s, e) =>
+            {
+                txtVerifyPath.Visible = chkVerifyAfterWrite.Checked;
+                updateVerifyPath();
+            };
+
+            // shift the CPU key row and everything below it down by the added rows
+            const int shift = 84;
+            foreach (Control c in groupBox4.Controls)
+                if (c.Top >= 71 && c != e2 && c != e3 && c != chkVerifyAfterWrite && c != txtVerifyPath) c.Top += shift;
+
+            groupBox4.Height += shift;
+            progressBar.Top += shift;
+            ProgressLabel.Top += shift;
+            txtConsole.Top += shift;
+            txtConsole.Height -= shift;
+
+            btnCompare.Click += (s, e) =>
+            {
+                string[] p = new string[4];
+                for (int i = 0; i < 4; i++) p[i] = dumpFields[i] != null ? dumpFields[i].Text.Trim() : "";
+                new CompareDumps(p).Show(this);
+            };
         }
 
         public void compareNands()
