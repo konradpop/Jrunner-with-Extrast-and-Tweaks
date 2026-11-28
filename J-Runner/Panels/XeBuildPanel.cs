@@ -27,7 +27,13 @@ namespace JRunner.Panels
 
             // Added: default to the owner's standard build - Glitch2 + RGH3
             if (rbtnGlitch2.Enabled) rbtnGlitch2.Checked = true;
-            if (chkRgh3.Enabled) chkRgh3.Checked = true;
+
+            // selecting the radio here doesn't run the panel's visibility handler, so set it
+            chkCR4.Visible = true;
+            chkSMCP.Visible = true;
+            chkRgh3.Visible = true;
+            chkRgh3.Enabled = true;
+            chkRgh3.Checked = true;
         }
 
         #region delegates
