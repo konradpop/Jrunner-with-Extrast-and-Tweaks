@@ -1,4 +1,4 @@
-﻿using JRunner.Forms;
+using JRunner.Forms;
 using JRunner.Nand;
 using LibUsbDotNet.DeviceNotify;
 using Microsoft.Win32;
@@ -1605,8 +1605,25 @@ namespace JRunner
         private bool verifyPending;
         private string verifySource;
 
-        private void updateVerifyPath()
+        // copy the stock field's appearance and behaviour
+        private void styleLikeStock(TextBox t)
         {
+            t.BackColor = txtFileExtra.BackColor;
+            t.BorderStyle = txtFileExtra.BorderStyle;
+            t.AllowDrop = true;
+            t.DoubleClick += (s, e) => pickDump(t);
+        }
+
+        private void pickDump(TextBox t)
+        {
+            using (OpenFileDialog ofd = new OpenFileDialog())
+            {
+                ofd.Filter = "NAND dumps (*.bin)|*.bin|All files (*.*)|*.*";
+                if (ofd.ShowDialog(this) == DialogResult.OK) t.Text = ofd.FileName;
+            }
+        }
+
+        private void updateVerifyPath()        {
             if (txtVerifyPath == null || dumpFields[0] == null) return;
             string src = dumpFields[0].Text.Trim();
             if (src.Length == 0) { txtVerifyPath.Text = ""; return; }
@@ -1628,6 +1645,7 @@ namespace JRunner
             e2.Location = new Point(txtFileExtra.Left, txtFileExtra.Top + 29);
             e2.Size = txtFileExtra.Size;
             e2.Anchor = txtFileExtra.Anchor;
+            styleLikeStock(e2);
             host.Controls.Add(e2);
             dumpFields[2] = e2;
 
@@ -1635,22 +1653,25 @@ namespace JRunner
             e3.Location = new Point(txtFileExtra.Left, txtFileExtra.Top + 58);
             e3.Size = txtFileExtra.Size;
             e3.Anchor = txtFileExtra.Anchor;
+            styleLikeStock(e3);
             host.Controls.Add(e3);
             dumpFields[3] = e3;
 
-            // labels for the two added rows
+            // labels for the two added rows - same font, explicit width so the text is not clipped
             Label l2 = new Label();
             l2.Text = "Load Extra 2";
-            l2.AutoSize = true;
+            l2.AutoSize = false;
+            l2.Size = new Size(120, 16);
             l2.Font = this.Font;
-            l2.Location = new Point(Math.Max(2, txtFileExtra.Left - 85), e2.Top + 3);
+            l2.Location = new Point(4, e2.Top + 2);
             host.Controls.Add(l2);
 
             Label l3 = new Label();
             l3.Text = "Load Extra 3";
-            l3.AutoSize = true;
+            l3.AutoSize = false;
+            l3.Size = new Size(120, 16);
             l3.Font = this.Font;
-            l3.Location = new Point(Math.Max(2, txtFileExtra.Left - 85), e3.Top + 3);
+            l3.Location = new Point(4, e3.Top + 2);
             host.Controls.Add(l3);
 
             // verify-after-write option, with the target file shown when enabled
