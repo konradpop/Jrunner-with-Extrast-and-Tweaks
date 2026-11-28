@@ -583,26 +583,39 @@ namespace JRunner.Panels
         }
 
         // Added: default the common patches for the detected board. XL stays manual.
+        // Re-entrancy guard: these checkboxes are mutually exclusive and their change
+        // handlers call back into here, which caused a select/deselect/select churn.
+        private bool applyingDefaults;
+
         private void applyModelDefaults(string board)
         {
+            if (applyingDefaults) return;
             if (rbtnRetail.Checked) return;
 
-            if (chkUsbdSec.Enabled && !chkUsbdSec.Checked)
+            applyingDefaults = true;
+            try
             {
-                chkUsbdSec.Checked = true;
-                Console.WriteLine("Auto-selected: UsbdSec");
-            }
+                if (chkUsbdSec.Enabled && !chkUsbdSec.Checked)
+                {
+                    chkUsbdSec.Checked = true;
+                    Console.WriteLine("Auto-selected: UsbdSec");
+                }
 
-            if (chkCoronaKeyFix.Enabled && (board.Contains("Corona") || board.Contains("Winchester")) && !chkCoronaKeyFix.Checked)
-            {
-                chkCoronaKeyFix.Checked = true;
-                Console.WriteLine("Auto-selected: Key Fix (" + board + ")");
-            }
+                if (chkCoronaKeyFix.Enabled && (board.Contains("Corona") || board.Contains("Winchester")) && !chkCoronaKeyFix.Checked)
+                {
+                    chkCoronaKeyFix.Checked = true;
+                    Console.WriteLine("Auto-selected: Key Fix (" + board + ")");
+                }
 
-            if (rbtnGlitch2.Checked && chkRgh3.Enabled && !chkRgh3.Checked)
+                // set last: it is part of an exclusive group with CR4 / SMC+
+                if (rbtnGlitch2.Checked && chkRgh3.Enabled)
+                {
+                    if (!chkCR4.Checked && !chkSMCP.Checked) chkRgh3.Checked = true;
+                }
+            }
+            finally
             {
-                chkRgh3.Checked = true;
-                Console.WriteLine("Auto-selected: RGH3 (glitch2) - untick for a chip-based RGH2 install");
+                applyingDefaults = false;
             }
         }
 
