@@ -526,7 +526,7 @@
             this.chkCoronaKeyFix.Name = "chkCoronaKeyFix";
             this.chkCoronaKeyFix.Size = new System.Drawing.Size(60, 17);
             this.chkCoronaKeyFix.TabIndex = 1;
-            this.chkCoronaKeyFix.Text = "Key Fix";
+            this.chkCoronaKeyFix.Text = "Corona Fix";
             this.toolTip1.SetToolTip(this.chkCoronaKeyFix, "Patch Freeboot to fix an issue on Corona that may affect certain games");
             this.chkCoronaKeyFix.UseVisualStyleBackColor = true;
             this.chkCoronaKeyFix.CheckedChanged += new System.EventHandler(this.chkCoronaKeyFix_CheckedChanged);
