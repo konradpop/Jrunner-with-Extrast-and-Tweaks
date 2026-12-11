@@ -1607,11 +1607,17 @@ namespace JRunner
             Control host = txtFileExtra.Parent;
             if (host == null) return;
 
-            TextBox e2 = makeField(txtFileExtra, 29);
+            // Added: measure the real row pitch from the stock Load Source -> Load
+            // Extra gap instead of a hardcoded constant, so the extra rows land in
+            // the right place under display scaling / non-96dpi fonts too (a fixed
+            // pixel offset only lined up at 100% scaling).
+            int pitch = btnLoadExtra.Top - btnLoadSource.Top;
+
+            TextBox e2 = makeField(txtFileExtra, pitch);
             host.Controls.Add(e2);
             dumpFields[2] = e2;
 
-            TextBox e3 = makeField(txtFileExtra, 58);
+            TextBox e3 = makeField(txtFileExtra, pitch * 2);
             host.Controls.Add(e3);
             dumpFields[3] = e3;
 
@@ -1623,6 +1629,7 @@ namespace JRunner
             b2.Font = btnLoadExtra.Font;
             b2.Size = btnLoadExtra.Size;
             b2.Location = new Point(btnLoadExtra.Left, e2.Top - 1);
+            b2.UseVisualStyleBackColor = true;
             b2.Click += (s, e) => pickDump(e2);
             host.Controls.Add(b2);
 
@@ -1631,18 +1638,19 @@ namespace JRunner
             b3.Font = btnLoadExtra.Font;
             b3.Size = btnLoadExtra.Size;
             b3.Location = new Point(btnLoadExtra.Left, e3.Top - 1);
+            b3.UseVisualStyleBackColor = true;
             b3.Click += (s, e) => pickDump(e3);
             host.Controls.Add(b3);
 
             chkVerifyAfterWrite = new CheckBox();
             chkVerifyAfterWrite.Text = "Verify after write";
             chkVerifyAfterWrite.AutoSize = true;
-            chkVerifyAfterWrite.Location = new Point(12, e3.Top + 29);
+            chkVerifyAfterWrite.Location = new Point(12, e3.Top + pitch);
             host.Controls.Add(chkVerifyAfterWrite);
 
             txtVerifyPath = new TextBox();
             txtVerifyPath.ReadOnly = true;
-            txtVerifyPath.Location = new Point(txtFileExtra.Left, e3.Top + 29);
+            txtVerifyPath.Location = new Point(txtFileExtra.Left, e3.Top + pitch);
             txtVerifyPath.Size = txtFileExtra.Size;
             txtVerifyPath.Visible = false;
             txtVerifyPath.BackColor = txtFileExtra.BackColor;
@@ -1656,7 +1664,7 @@ namespace JRunner
             };
 
             // push the CPU key row (and everything below it) down by the added rows
-            const int shift = 87;
+            int shift = pitch * 3;
             int cut = txtCPUKey.Top;
             List<Control> move = new List<Control>();
             foreach (Control c in host.Controls)
