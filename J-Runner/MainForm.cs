@@ -1194,7 +1194,10 @@ namespace JRunner
             }
         }
 
-        void readnand(NandX.Errors error)
+        // Added: optional override so a caller (verify-after-write) can force a
+        // single authoritative read-back regardless of what the Nand Reads spinner
+        // happens to be set to, instead of being swept into a multi-dump compare.
+        void readnand(NandX.Errors error, int iterationsOverride = -1)
         {
             //int error = 0;
             int read1p28mb = 0;
@@ -1225,8 +1228,9 @@ namespace JRunner
 
                 if (variables.read1p28mb) read1p28mb = 0x50;
             }
+            int wantedIterations = iterationsOverride > 0 ? iterationsOverride : nTools.getNumericIterations();
             int j = 1;
-            for (j = 1; j <= nTools.getNumericIterations();)
+            for (j = 1; j <= wantedIterations;)
             {
                 if (variables.debugMode) Console.Write(j);
                 _waitmb.WaitOne();
@@ -1304,12 +1308,35 @@ namespace JRunner
             }
             else if (j >= 3)
             {
-                if (File.Exists(Path.Combine(variables.rootfolder, variables.filename)))
+                // Added: Nand Reads > 1 now fills every one of those reads into
+                // Source/Extra/Extra 2/Extra 3 (stock only ever loaded the first and
+                // last, so with 3+ reads it silently skipped the middle one(s)) and
+                // runs the real multi-dump compare across all of them, instead of a
+                // single first-vs-last pair.
+                int readCount = Math.Min(j - 1, dumpFields.Length);
+                string[] readPaths = new string[readCount];
+                bool allPresent = true;
+                for (int i = 0; i < readCount; i++)
                 {
-                    this.txtFileExtra.BeginInvoke((Action)(() => txtFileExtra.Text = System.IO.Path.Combine(variables.rootfolder, variables.filename)));
-                    new Thread(compareNands).Start();
+                    readPaths[i] = Path.Combine(variables.rootfolder, variables.outfolder + "\\nanddump" + (i + 1) + ".bin");
+                    if (!File.Exists(readPaths[i])) { allPresent = false; break; }
                 }
 
+                if (allPresent)
+                {
+                    for (int i = 0; i < readCount; i++)
+                    {
+                        TextBox field = dumpFields[i];
+                        string path = readPaths[i];
+                        field.BeginInvoke((Action)(() => field.Text = path));
+                    }
+                    for (int i = readCount; i < dumpFields.Length; i++)
+                    {
+                        TextBox field = dumpFields[i];
+                        field.BeginInvoke((Action)(() => field.Text = ""));
+                    }
+                    new Thread(compareAllDumps).Start();
+                }
             }
 
             // Added: after a write, keep the read-back copy and compare it with the image
@@ -1406,7 +1433,9 @@ namespace JRunner
                     verifySource = variables.filename1;
                     verifyPending = true;
                     Console.WriteLine("Verifying: reading the NAND back into updflash_verify.bin ...");
-                    new Thread(() => readnand(NandX.Errors.None)).Start();
+                    // Added: always exactly one read-back here, independent of the Nand
+                    // Reads spinner - verification doesn't need the multi-dump compare.
+                    new Thread(() => readnand(NandX.Errors.None, 1)).Start();
                 }
             }
         }
@@ -1800,9 +1829,9 @@ namespace JRunner
 
         /// <summary>
         /// Added: compares every filled Load Source / Load Extra / Load Extra 2 / Load
-        /// Extra 3 field (2 to 4 dumps) instead of just the stock pair. Used to check
-        /// that repeated reads of the same NAND agree before trusting one of them -
-        /// the majority-agreeing dump is reported as safe to use.
+        /// Extra 3 field (2 to 4 dumps) instead of just the stock pair. Every loaded
+        /// dump must match for a PASS - a majority agreeing is not good enough, per
+        /// the project's own read-back safety rule (never flash on a marginal read).
         /// </summary>
         public void compareAllDumps()
         {
@@ -1846,10 +1875,10 @@ namespace JRunner
             Console.WriteLine("");
             try
             {
-                if (best > 1)
+                if (best == files.Count)
                 {
-                    Console.WriteLine("Result: " + best + " of " + files.Count + " dumps agree (" +
-                        bestHash.Substring(0, 16) + ") - that one is safe to use.");
+                    Console.WriteLine("Result: PASS - all " + files.Count + " dumps match (" +
+                        bestHash.Substring(0, 16) + ") - safe to use.");
                     if (variables.playSuccess)
                     {
                         SoundPlayer ok = new SoundPlayer(Properties.Resources.chime);
@@ -1858,7 +1887,8 @@ namespace JRunner
                 }
                 else
                 {
-                    Console.WriteLine("Result: every dump differs - DO NOT FLASH until the reads agree.");
+                    Console.WriteLine("Result: FAIL - not every dump agrees (" + best + " of " +
+                        files.Count + " match at best) - DO NOT FLASH until all reads agree.");
                     if (variables.playError)
                     {
                         SoundPlayer error = new SoundPlayer(Properties.Resources.error);
