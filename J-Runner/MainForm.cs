@@ -91,6 +91,12 @@ namespace JRunner
             demon.updateMode += demon_updateMode;
             mainForm = this;
 
+            // Added: apply whatever theme was picked in Settings > General, if any.
+            // The console log keeps its own independent colour settings (Settings >
+            // General > log colours), so the theme engine leaves it alone.
+            txtConsole.Tag = "notheme";
+            ThemeEngine.Apply(this, ThemeStore.Load());
+
             if (ModifierKeys == Keys.Shift || Upd.noUpdateChk)
             {
                 Upd.checkStatus = 3;

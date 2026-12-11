@@ -57,6 +57,8 @@
             this.groupBox4 = new System.Windows.Forms.GroupBox();
             this.rbtnTimingLpt = new System.Windows.Forms.RadioButton();
             this.rbtnTimingUsb = new System.Windows.Forms.RadioButton();
+            this.groupBoxTheme = new System.Windows.Forms.GroupBox();
+            this.cmbTheme = new System.Windows.Forms.ComboBox();
             this.btnDefaults = new System.Windows.Forms.Button();
             this.chkNoPatchWarnings = new System.Windows.Forms.CheckBox();
             this.chkPlaySuccess = new System.Windows.Forms.CheckBox();
@@ -337,7 +339,28 @@
             this.groupBox4.TabIndex = 37;
             this.groupBox4.TabStop = false;
             this.groupBox4.Text = "Timing File Programming";
-            // 
+            //
+            // groupBoxTheme
+            //
+            this.groupBoxTheme.Controls.Add(this.cmbTheme);
+            this.groupBoxTheme.Location = new System.Drawing.Point(402, 111);
+            this.groupBoxTheme.Name = "groupBoxTheme";
+            this.groupBoxTheme.Size = new System.Drawing.Size(183, 48);
+            this.groupBoxTheme.TabIndex = 38;
+            this.groupBoxTheme.TabStop = false;
+            this.groupBoxTheme.Text = "Theme";
+            //
+            // cmbTheme
+            //
+            this.cmbTheme.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmbTheme.FormattingEnabled = true;
+            this.cmbTheme.Location = new System.Drawing.Point(6, 19);
+            this.cmbTheme.Name = "cmbTheme";
+            this.cmbTheme.Size = new System.Drawing.Size(165, 21);
+            this.cmbTheme.TabIndex = 0;
+            this.toolTip1.SetToolTip(this.cmbTheme, "Changes the colour scheme. Stock leaves the original look alone.");
+            this.cmbTheme.SelectedIndexChanged += new System.EventHandler(this.cmbTheme_SelectedIndexChanged);
+            //
             // rbtnTimingLpt
             // 
             this.rbtnTimingLpt.AutoSize = true;
@@ -445,6 +468,7 @@
             this.tabGeneral.Controls.Add(this.groupBox2);
             this.tabGeneral.Controls.Add(this.chkAutoExtract);
             this.tabGeneral.Controls.Add(this.groupBox4);
+            this.tabGeneral.Controls.Add(this.groupBoxTheme);
             this.tabGeneral.Controls.Add(this.chkAllMove);
             this.tabGeneral.Controls.Add(this.logDefault);
             this.tabGeneral.Controls.Add(this.logTextCustom);
@@ -655,6 +679,8 @@
         private System.Windows.Forms.Button logDefault;
         private System.Windows.Forms.CheckBox chkIPDefault;
         private System.Windows.Forms.GroupBox groupBox4;
+        private System.Windows.Forms.GroupBox groupBoxTheme;
+        private System.Windows.Forms.ComboBox cmbTheme;
         private System.Windows.Forms.TextBox txtTimingLptPort;
         private System.Windows.Forms.RadioButton rbtnTimingLpt;
         private System.Windows.Forms.RadioButton rbtnTimingUsb;

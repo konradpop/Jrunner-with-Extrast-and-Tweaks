@@ -16,6 +16,18 @@ namespace JRunner.Forms
         {
             InitializeComponent();
             btnOK.DialogResult = DialogResult.OK;
+
+            // Added: theme picker
+            foreach (Theme th in Themes.All) cmbTheme.Items.Add(Themes.DisplayName(th));
+            cmbTheme.SelectedItem = Themes.DisplayName(ThemeStore.Load());
+        }
+
+        private void cmbTheme_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            Theme picked = Themes.ByName((string)cmbTheme.SelectedItem);
+            ThemeStore.Save(picked);
+            ThemeEngine.Apply(this, picked);
+            if (MainForm.mainForm != null) ThemeEngine.Apply(MainForm.mainForm, picked);
         }
 
         public void setTab(string tab)
