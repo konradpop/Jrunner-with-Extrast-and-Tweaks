@@ -1615,35 +1615,24 @@ namespace JRunner
             host.Controls.Add(e3);
             dumpFields[3] = e3;
 
+            // Added: Extra 2/3 "load" buttons styled and placed like the stock
+            // Load Source / Load Extra buttons, instead of a plain label plus a
+            // separate "..." picker sitting under the Compare column.
             Button b2 = new Button();
-            b2.Text = "...";
-            b2.Size = btnCompare.Size;
-            b2.Location = new Point(btnCompare.Left, e2.Top - 1);
+            b2.Text = "Extra 2";
+            b2.Font = btnLoadExtra.Font;
+            b2.Size = btnLoadExtra.Size;
+            b2.Location = new Point(btnLoadExtra.Left, e2.Top - 1);
             b2.Click += (s, e) => pickDump(e2);
             host.Controls.Add(b2);
 
             Button b3 = new Button();
-            b3.Text = "...";
-            b3.Size = btnCompare.Size;
-            b3.Location = new Point(btnCompare.Left, e3.Top - 1);
+            b3.Text = "Extra 3";
+            b3.Font = btnLoadExtra.Font;
+            b3.Size = btnLoadExtra.Size;
+            b3.Location = new Point(btnLoadExtra.Left, e3.Top - 1);
             b3.Click += (s, e) => pickDump(e3);
             host.Controls.Add(b3);
-
-            Label l2 = new Label();
-            l2.Text = "Load Extra 2";
-            l2.AutoSize = false;
-            l2.Size = new Size(120, 16);
-            l2.Font = this.Font;
-            l2.Location = new Point(4, e2.Top + 2);
-            host.Controls.Add(l2);
-
-            Label l3 = new Label();
-            l3.Text = "Load Extra 3";
-            l3.AutoSize = false;
-            l3.Size = new Size(120, 16);
-            l3.Font = this.Font;
-            l3.Location = new Point(4, e3.Top + 2);
-            host.Controls.Add(l3);
 
             chkVerifyAfterWrite = new CheckBox();
             chkVerifyAfterWrite.Text = "Verify after write";
@@ -1672,7 +1661,7 @@ namespace JRunner
             List<Control> move = new List<Control>();
             foreach (Control c in host.Controls)
             {
-                if (c == e2 || c == e3 || c == b2 || c == b3 || c == l2 || c == l3) continue;
+                if (c == e2 || c == e3 || c == b2 || c == b3) continue;
                 if (c == chkVerifyAfterWrite || c == txtVerifyPath) continue;
                 if (Math.Abs(c.Top - cut) <= 4) move.Add(c);
             }
@@ -1799,6 +1788,78 @@ namespace JRunner
                 }
                 catch (Exception ex) { Console.WriteLine(ex.InnerException.ToString()); }
             }
+        }
+
+        /// <summary>
+        /// Added: compares every filled Load Source / Load Extra / Load Extra 2 / Load
+        /// Extra 3 field (2 to 4 dumps) instead of just the stock pair. Used to check
+        /// that repeated reads of the same NAND agree before trusting one of them -
+        /// the majority-agreeing dump is reported as safe to use.
+        /// </summary>
+        public void compareAllDumps()
+        {
+            List<string> files = new List<string>();
+            foreach (TextBox tb in dumpFields)
+            {
+                if (tb == null) continue;
+                string f = tb.Text.Trim();
+                if (f.Length > 0) files.Add(f);
+            }
+
+            if (files.Count < 2) { MessageBox.Show("Load at least two dumps to compare."); return; }
+
+            foreach (string f in files)
+            {
+                if (!File.Exists(f)) { MessageBox.Show("Missing file: " + f); return; }
+            }
+
+            Console.WriteLine("Comparing " + files.Count + " dumps, please wait...");
+            Dictionary<string, List<string>> groups = new Dictionary<string, List<string>>();
+            foreach (string f in files)
+            {
+                Console.WriteLine("  hashing " + Path.GetFileName(f) + " ...");
+                byte[] blob = Nand.BadBlock.find_bad_blocks_b(f, true);
+                string hash = Oper.GetMD5HashFromFile(blob);
+                if (!groups.ContainsKey(hash)) groups[hash] = new List<string>();
+                groups[hash].Add(f);
+            }
+
+            Console.WriteLine("");
+            string bestHash = null;
+            int best = 0;
+            foreach (KeyValuePair<string, List<string>> g in groups)
+            {
+                string mark = g.Value.Count > 1 ? "MATCH" : "alone";
+                Console.WriteLine("  [" + mark + "] " + g.Key.Substring(0, 16) + "  " +
+                    string.Join(", ", g.Value.ConvertAll(Path.GetFileName).ToArray()));
+                if (g.Value.Count > best) { best = g.Value.Count; bestHash = g.Key; }
+            }
+
+            Console.WriteLine("");
+            try
+            {
+                if (best > 1)
+                {
+                    Console.WriteLine("Result: " + best + " of " + files.Count + " dumps agree (" +
+                        bestHash.Substring(0, 16) + ") - that one is safe to use.");
+                    if (variables.playSuccess)
+                    {
+                        SoundPlayer ok = new SoundPlayer(Properties.Resources.chime);
+                        ok.Play();
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("Result: every dump differs - DO NOT FLASH until the reads agree.");
+                    if (variables.playError)
+                    {
+                        SoundPlayer error = new SoundPlayer(Properties.Resources.error);
+                        error.Play();
+                    }
+                }
+            }
+            catch (Exception ex) { if (variables.debugMode) Console.WriteLine(ex.ToString()); }
+            Console.WriteLine("");
         }
 
         public static string parsecpukey(string filename)
@@ -3985,6 +4046,14 @@ namespace JRunner
 
         void btnCompare_Click(object sender, System.EventArgs e)
         {
+            bool haveExtra23 = (dumpFields[2] != null && dumpFields[2].Text.Trim().Length > 0)
+                             || (dumpFields[3] != null && dumpFields[3].Text.Trim().Length > 0);
+            if (haveExtra23)
+            {
+                new Thread(compareAllDumps).Start();
+                return;
+            }
+
             if (string.IsNullOrWhiteSpace(variables.filename1))
             {
                 MessageBox.Show("No nand loaded in source", "Can't", MessageBoxButtons.OK, MessageBoxIcon.Error);

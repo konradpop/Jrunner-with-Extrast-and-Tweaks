@@ -195,7 +195,7 @@ namespace JRunner
             this.btnCompare.Size = new System.Drawing.Size(65, 22);
             this.btnCompare.TabIndex = 25;
             this.btnCompare.Text = "Compare";
-            this.toolTip1.SetToolTip(this.btnCompare, "Compares the source and extra nands");
+            this.toolTip1.SetToolTip(this.btnCompare, "Compares the source and extra nands (fill in Extra 2 / Extra 3 to compare up to 4 dumps)");
             this.btnCompare.UseVisualStyleBackColor = true;
             this.btnCompare.Click += new System.EventHandler(this.btnCompare_Click);
             // 
